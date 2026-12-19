@@ -1,0 +1,6 @@
+{
+  "name": "Shahar Grill — Telegram Mini App",
+  "description": "Telegram Menu Button orqali to'liq ekranda ochiladigan zamonaviy restoran va yetkazib berish Mini App do'koni hamda tayyor FastAPI + aiogram 3.x loyiha fayllari.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
