@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Shahar Grill — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #F6F6F3);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #FFFFFF);
+      --text: var(--tg-theme-text-color, #141413);
+      --hint: var(--tg-theme-hint-color, #686862);
+      --btn: var(--tg-theme-button-color, #1E73BE);
+      --btn-text: var(--tg-theme-button-text-color, #FFFFFF);
+      --border: rgba(128, 128, 128, 0.16);
+      --surface-soft: rgba(128, 128, 128, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-surface {
+      background-color: var(--secondary-bg);
+      border: 1px solid var(--border);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    .toast-msg {
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast-msg.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .btn-primary {
+      background-color: var(--btn);
+      color: var(--btn-text);
+    }
+
+    .cat-btn {
+      background-color: var(--secondary-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    .cat-btn.active {
+      background-color: var(--btn);
+      color: var(--btn-text);
+      border-color: transparent;
+    }
+
+    .input-field {
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      outline: none;
+      transition: border-color 160ms ease;
+    }
+    .input-field:focus {
+      border-color: var(--btn);
+    }
+    .input-field::placeholder {
+      color: var(--hint);
+    }
+
+    .img-fallback {
+      background: linear-gradient(135deg, rgba(30, 115, 190, 0.14), rgba(20, 20, 19, 0.08));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--hint);
+      font-weight: 600;
+      font-size: 13px;
+      text-align: center;
+      padding: 12px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sheet-backdrop, .sheet-panel, .toast-msg {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+  <!-- Yuqori panel -->
+  <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background-color: color-mix(in srgb, var(--bg) 88%, transparent); border-color: var(--border);">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="font-display text-base font-extrabold tracking-tight truncate">Shahar Grill</div>
+        <div id="userGreeting" class="text-xs truncate" style="color: var(--hint);">Xush kelibsiz!</div>
+      </div>
+      <button
+        id="openOrdersBtn"
+        type="button"
+        class="shrink-0 min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 card-surface active:scale-95 transition-transform"
+      >
+        <span>📦 Buyurtmalarim</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
+    <!-- Aksiya bannerlari (gorizontal aylantiriladigan) -->
+    <section aria-label="Aksiyalar">
+      <div class="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+        <button
+          type="button"
+          data-banner-category="Combo"
+          class="relative shrink-0 w-[86%] sm:w-[48%] aspect-[16/9] rounded-2xl overflow-hidden snap-start text-left active:scale-[0.99] transition-transform"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=900&q=80"
+            alt="Combo to'plam aksiyasi"
+            referrerpolicy="no-referrer"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="img-fallback w-full h-full hidden">Combo Aksiya</div>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-4 flex flex-col justify-end">
+            <span class="text-[11px] font-semibold text-white/85">Kunduzgi taklif</span>
+            <h2 class="font-display text-lg font-extrabold text-white leading-tight mt-0.5">Combo to‘plamlar 20% gacha tejamkor</h2>
+            <span class="text-xs text-white/85 mt-1">120 000 so‘mdan bepul yetkazish</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          data-banner-category="Pitsa"
+          class="relative shrink-0 w-[86%] sm:w-[48%] aspect-[16/9] rounded-2xl overflow-hidden snap-start text-left active:scale-[0.99] transition-transform"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=900&q=80"
+            alt="Issiq pitsa aksiyasi"
+            referrerpolicy="no-referrer"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="img-fallback w-full h-full hidden">Pitsa Aksiya</div>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-4 flex flex-col justify-end">
+            <span class="text-[11px] font-semibold text-white/85">Tandir &amp; Pech</span>
+            <h2 class="font-display text-lg font-extrabold text-white leading-tight mt-0.5">Yangi Pepperoni va 4 pishloq</h2>
+            <span class="text-xs text-white/85 mt-1">25 daqiqada issiq holda yetkazamiz</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Qidiruv va kategoriya filtrlari -->
+    <section class="space-y-3" aria-label="Qidiruv va filtr">
+      <div class="relative">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Burger, pitsa yoki ichimlik qidirish..."
+          class="input-field w-full h-12 rounded-2xl pl-4 pr-10 text-sm"
+          aria-label="Mahsulot qidirish"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full items-center justify-center text-sm"
+          style="color: var(--hint);"
+          aria-label="Qidiruvni tozalash"
+        >✕</button>
+      </div>
+
+      <div id="categoryTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5" role="tablist" aria-label="Kategoriyalar"></div>
+    </section>
+
+    <!-- Mahsulotlar ro'yxati -->
+    <section aria-label="Menyu">
+      <div class="flex items-baseline justify-between mb-3">
+        <h1 id="menuHeading" class="font-display text-lg font-extrabold tracking-tight">Barcha taomlar</h1>
+        <span id="resultCount" class="text-xs tabular-nums" style="color: var(--hint);">8 ta</span>
+      </div>
+
+      <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+      <div id="emptyState" class="hidden card-surface rounded-2xl p-8 text-center">
+        <p class="font-display font-bold text-base">Hech narsa topilmadi</p>
+        <p class="text-xs mt-1" style="color: var(--hint);">Boshqa so‘z bilan qidirib ko‘ring yoki filtrni tozalang.</p>
+        <button id="resetFilterBtn" type="button" class="mt-4 btn-primary px-4 h-10 rounded-xl text-xs font-semibold">
+          Barchasini ko‘rsatish
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Brauzer uchun zaxira savat tugmasi (Telegram ichida MainButton ko'rinadi) -->
+  <div id="fallbackCartBar" class="hidden fixed bottom-0 inset-x-0 z-30 p-3 border-t backdrop-blur-md" style="background-color: color-mix(in srgb, var(--secondary-bg) 92%, transparent); border-color: var(--border);">
+    <div class="max-w-3xl mx-auto">
+      <button id="fallbackCartBtn" type="button" class="btn-primary w-full h-12 rounded-2xl font-display font-bold text-sm flex items-center justify-between px-4 active:scale-[0.99] transition-transform">
+        <span id="fallbackCartLabel">Savat</span>
+        <span id="fallbackCartTotal" class="tabular-nums">0 so‘m</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mahsulot haqida Bottom-Sheet modal -->
+  <div id="productSheet" class="sheet-backdrop fixed inset-0 z-50 bg-black/55 flex items-end justify-center" aria-hidden="true">
+    <div class="sheet-panel w-full max-w-lg rounded-t-3xl max-h-[90vh] flex flex-col overflow-hidden" style="background-color: var(--secondary-bg);">
+      <div class="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
+        <img id="sheetImage" src="" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+        <button
+          id="closeProductSheet"
+          type="button"
+          class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/55 text-white flex items-center justify-center text-base backdrop-blur-sm"
+          aria-label="Yopish"
+        >✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <div id="sheetMeta" class="text-xs font-medium" style="color: var(--hint);"></div>
+        <h2 id="sheetTitle" class="font-display text-xl font-extrabold leading-tight"></h2>
+        <p id="sheetDesc" class="text-sm leading-relaxed" style="color: var(--hint);"></p>
+        <div id="sheetPrice" class="font-display text-lg font-extrabold tabular-nums pt-1"></div>
+      </div>
+      <div class="p-4 border-t flex items-center gap-3" style="border-color: var(--border);">
+        <div class="flex items-center rounded-xl h-12 px-1" style="background-color: var(--surface-soft);">
+          <button id="sheetMinusBtn" type="button" class="w-10 h-10 rounded-lg text-lg font-bold" aria-label="Kamaytirish">−</button>
+          <span id="sheetQty" class="w-8 text-center font-bold tabular-nums text-sm">1</span>
+          <button id="sheetPlusBtn" type="button" class="w-10 h-10 rounded-lg text-lg font-bold" aria-label="Ko'paytirish">+</button>
+        </div>
+        <button id="sheetAddBtn" type="button" class="btn-primary flex-1 h-12 rounded-xl font-display font-bold text-sm tabular-nums active:scale-[0.98] transition-transform">
+          Qo‘shish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Savatcha va Checkout Bottom-Sheet -->
+  <div id="cartSheet" class="sheet-backdrop fixed inset-0 z-50 bg-black/55 flex items-end justify-center" aria-hidden="true">
+    <div class="sheet-panel w-full max-w-lg rounded-t-3xl max-h-[92vh] flex flex-col overflow-hidden" style="background-color: var(--secondary-bg);">
+      <div class="px-5 pt-3 pb-3 border-b flex items-center justify-between" style="border-color: var(--border);">
+        <div class="w-10 h-1 rounded-full mx-auto absolute left-1/2 -translate-x-1/2 top-2" style="background-color: var(--border);"></div>
+        <h2 class="font-display text-lg font-extrabold pt-2">Savatcha va buyurtma</h2>
+        <button id="closeCartSheet" type="button" class="w-10 h-10 rounded-full flex items-center justify-center text-base mt-1" style="color: var(--hint);" aria-label="Savatchani yopish">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div id="cartItemsList" class="space-y-3"></div>
+
+        <!-- Yetkazib berish turi -->
+        <div class="space-y-2">
+          <div class="text-xs font-semibold" style="color: var(--hint);">Qabul qilish usuli</div>
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl" style="background-color: var(--surface-soft);">
+            <button type="button" data-delivery="delivery" class="delivery-opt h-10 rounded-xl text-xs font-bold transition-colors">
+              🛵 Kuryer
+            </button>
+            <button type="button" data-delivery="pickup" class="delivery-opt h-10 rounded-xl text-xs font-bold transition-colors">
+              🛍 Olib ketish
+            </button>
+          </div>
+        </div>
+
+        <!-- Forma -->
+        <div class="space-y-3">
+          <div>
+            <label for="orderPhone" class="block text-xs font-semibold mb-1.5" style="color: var(--hint);">Telefon raqam *</label>
+            <input id="orderPhone" type="tel" placeholder="+998 90 123 45 67" class="input-field w-full h-11 rounded-xl px-3.5 text-sm tabular-nums" />
+          </div>
+
+          <div id="addressGroup">
+            <label for="orderAddress" class="block text-xs font-semibold mb-1.5" style="color: var(--hint);">Yetkazib berish manzili *</label>
+            <input id="orderAddress" type="text" placeholder="Tuman, ko‘cha, uy, xonadon" class="input-field w-full h-11 rounded-xl px-3.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="orderComment" class="block text-xs font-semibold mb-1.5" style="color: var(--hint);">Izoh (ixtiyoriy)</label>
+            <textarea id="orderComment" rows="2" placeholder="Sous, qo‘ng‘iroq qilmaslik yoki eshik kodi..." class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Narx hisobi -->
+        <div class="rounded-2xl p-4 space-y-2 text-sm" style="background-color: var(--surface-soft);">
+          <div class="flex justify-between">
+            <span style="color: var(--hint);">Taomlar</span>
+            <span id="summarySubtotal" class="font-semibold tabular-nums">0 so‘m</span>
+          </div>
+          <div class="flex justify-between">
+            <span style="color: var(--hint);">Yetkazib berish</span>
+            <span id="summaryDelivery" class="font-semibold tabular-nums">0 so‘m</span>
+          </div>
+          <div class="flex justify-between pt-2 border-t font-display text-base font-extrabold" style="border-color: var(--border);">
+            <span>Jami</span>
+            <span id="summaryTotal" class="tabular-nums">0 so‘m</span>
+          </div>
+        </div>
+
+        <p id="formError" class="hidden text-xs font-semibold text-red-500"></p>
+      </div>
+
+      <div class="p-4 border-t" style="border-color: var(--border);">
+        <button id="submitOrderBtn" type="button" class="btn-primary w-full h-12 rounded-2xl font-display font-bold text-sm active:scale-[0.98] transition-transform">
+          Buyurtma berish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buyurtmalarim tarixi Bottom-Sheet -->
+  <div id="ordersSheet" class="sheet-backdrop fixed inset-0 z-50 bg-black/55 flex items-end justify-center" aria-hidden="true">
+    <div class="sheet-panel w-full max-w-lg rounded-t-3xl max-h-[88vh] flex flex-col overflow-hidden" style="background-color: var(--secondary-bg);">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+        <h2 class="font-display text-lg font-extrabold">📦 Buyurtmalarim</h2>
+        <button id="closeOrdersSheet" type="button" class="w-10 h-10 rounded-full flex items-center justify-center text-base" style="color: var(--hint);" aria-label="Yopish">✕</button>
+      </div>
+      <div id="ordersList" class="p-5 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-msg fixed bottom-24 left-1/2 z-[60] px-4 py-2.5 rounded-xl bg-black/85 text-white text-xs font-semibold whitespace-nowrap shadow-lg"></div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const DELIVERY_FEE = 15000;
+    const FREE_DELIVERY_THRESHOLD = 120000;
+    const CATEGORIES = ["Barchasi", "Burgerlar", "Pitsa", "Ichimliklar", "Combo"];
+
+    const PRODUCTS = [
+      {
+        id: 1,
+        name: "Double Smash Burger",
+        category: "Burgerlar",
+        weight: "310 g",
+        prep: "15 daq",
+        price: 48000,
+        description: "Ikki qavatli mol go‘shti kotleti, eritilgan chedder pishlog‘i, karamellashgan piyoz, tuzlangan bodring va maxsus sous yumshoq briosh bulochkada.",
+        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 2,
+        name: "Crispy BBQ Chicken",
+        category: "Burgerlar",
+        weight: "285 g",
+        prep: "14 daq",
+        price: 42000,
+        description: "Qarsildoq tovuq filesi, tutunli BBQ glazur, yangi aysberg salati va qaymoqli koleslou sousi kunjutli bulochkada.",
+        image: "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 3,
+        name: "Pepperoni Wood-Fired",
+        category: "Pitsa",
+        weight: "460 g · 30 sm",
+        prep: "20 daq",
+        price: 79000,
+        description: "Xamirturushli yupqa xamir, italyan pomidor sousi, mozzarella, qarsildoq pepperoni bo‘laklari va yangi rayhon barglari.",
+        image: "https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 4,
+        name: "Quattro Formaggi",
+        category: "Pitsa",
+        weight: "440 g · 30 sm",
+        prep: "20 daq",
+        price: 84000,
+        description: "To‘rt xil pishloq uyg‘unligi: mozzarella, gorgonzola, parmezan va chedder, yangi timyan va qora murch bilan.",
+        image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 5,
+        name: "Rezavorli Limonad",
+        category: "Ichimliklar",
+        weight: "400 ml",
+        prep: "5 daq",
+        price: 24000,
+        description: "Malina, qizil apelsin sharbati, gazlangan mineral suv, tiniq muz va yangi yalpiz yaproqlari.",
+        image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 6,
+        name: "Muzdek Yalpizli Mojito",
+        category: "Ichimliklar",
+        weight: "400 ml",
+        prep: "5 daq",
+        price: 22000,
+        description: "Yangi laym, ezilgan yalpiz, qamish shakari va muzdek gazlangan suvdan tayyorlangan tetiklantiruvchi ichimlik.",
+        image: "https://images.unsplash.com/photo-1551538827-9c037cb4f32a?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 7,
+        name: "Shahar Grill Combo",
+        category: "Combo",
+        weight: "1 kishilik set",
+        prep: "16 daq",
+        price: 69000,
+        description: "Double Smash Burger, oltinrang kartoshka fri, sarimsoqli sous va tanlovingiz bo‘yicha 400 ml ichimlik.",
+        image: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 8,
+        name: "Do‘stlar Seti (2 kishi)",
+        category: "Combo",
+        weight: "2 kishilik set",
+        prep: "22 daq",
+        price: 135000,
+        description: "Pepperoni pitsa (30 sm), Crispy BBQ Chicken burger, 2 ta kartoshka fri va 2 ta muzdek ichimlik.",
+        image: "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=800&q=80"
+      }
+    ];
+
+    const STATUS_MAP = {
+      new: { label: "🆕 Yangi", cls: "text-blue-500" },
+      accepted: { label: "✅ Qabul qilindi", cls: "text-emerald-600" },
+      cooking: { label: "👨‍🍳 Tayyorlanmoqda", cls: "text-amber-600" },
+      delivering: { label: "🛵 Kuryerda", cls: "text-sky-600" },
+      completed: { label: "🎉 Yetkazildi", cls: "text-emerald-600" },
+      cancelled: { label: "❌ Bekor qilindi", cls: "text-red-500" }
+    };
+
+    const state = {
+      category: "Barchasi",
+      search: "",
+      cart: {}, // { [productId]: qty }
+      deliveryType: "delivery",
+      activeProductId: null,
+      sheetQty: 1,
+      submitting: false
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatSum(amount) {
+      return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so‘m";
+    }
+
+    function hapticImpact(style = "light") {
+      try {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style);
+      } catch (_) {}
+    }
+
+    function hapticNotify(type = "success") {
+      try {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(type);
+      } catch (_) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function getCartStats() {
+      let count = 0;
+      let subtotal = 0;
+      for (const [idStr, qty] of Object.entries(state.cart)) {
+        const product = PRODUCTS.find((p) => p.id === Number(idStr));
+        if (product && qty > 0) {
+          count += qty;
+          subtotal += product.price * qty;
+        }
+      }
+      const deliveryFee =
+        count === 0 || state.deliveryType === "pickup" || subtotal >= FREE_DELIVERY_THRESHOLD
+          ? 0
+          : DELIVERY_FEE;
+      return { count, subtotal, deliveryFee, total: subtotal + deliveryFee };
+    }
+
+    function isSheetOpen(id) {
+      return document.getElementById(id).classList.contains("open");
+    }
+
+    function syncMainButton() {
+      const { count, total } = getCartStats();
+      const cartOpen = isSheetOpen("cartSheet");
+      const fallbackBar = document.getElementById("fallbackCartBar");
+
+      if (tg && tg.MainButton) {
+        fallbackBar.classList.add("hidden");
+        if (cartOpen && count > 0) {
+          tg.MainButton.setText(`Buyurtma berish · ${formatSum(total)}`);
+          tg.MainButton.show();
+        } else if (!cartOpen && count > 0) {
+          tg.MainButton.setText(`Savatni ochish (${count}) · ${formatSum(total)}`);
+          tg.MainButton.show();
+        } else {
+          tg.MainButton.hide();
+        }
+      } else {
+        if (!cartOpen && count > 0) {
+          document.getElementById("fallbackCartLabel").textContent = `Savatni ochish (${count})`;
+          document.getElementById("fallbackCartTotal").textContent = formatSum(total);
+          fallbackBar.classList.remove("hidden");
+        } else {
+          fallbackBar.classList.add("hidden");
+        }
+      }
+    }
+
+    function renderUserGreeting() {
+      const el = document.getElementById("userGreeting");
+      const user = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+      if (user && user.first_name) {
+        el.textContent = `Salom, ${user.first_name}! Buyurtma berishga tayyormisiz?`;
+      } else {
+        el.textContent = "To‘g‘ridan-to‘g‘ri yetkazib berish";
+      }
+    }
+
+    function renderCategories() {
+      const wrap = document.getElementById("categoryTabs");
+      wrap.innerHTML = CATEGORIES.map((cat) => {
+        const active = state.category === cat;
+        return `<button type="button" role="tab" aria-selected="${active}" data-cat="${escapeHtml(cat)}" class="cat-btn ${active ? "active" : ""} shrink-0 h-10 px-4 rounded-xl text-xs font-bold whitespace-nowrap">${escapeHtml(cat)}</button>`;
+      }).join("");
+    }
+
+    function getFilteredProducts() {
+      const q = state.search.trim().toLowerCase();
+      return PRODUCTS.filter((p) => {
+        const matchCat = state.category === "Barchasi" || p.category === state.category;
+        const matchQuery =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      const empty = document.getElementById("emptyState");
+      const list = getFilteredProducts();
+
+      document.getElementById("menuHeading").textContent =
+        state.category === "Barchasi" ? "Barcha taomlar" : state.category;
+      document.getElementById("resultCount").textContent = `${list.length} ta`;
+
+      if (list.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = list.map((p) => {
+        const qty = state.cart[p.id] || 0;
+        const actionHtml = qty === 0
+          ? `<button type="button" data-add="${p.id}" class="btn-primary w-full h-10 rounded-xl text-xs font-bold active:scale-95 transition-transform">Qo‘shish</button>`
+          : `<div class="flex items-center justify-between h-10 rounded-xl px-1" style="background-color: var(--surface-soft);">
+              <button type="button" data-dec="${p.id}" class="w-9 h-8 rounded-lg font-bold text-base" aria-label="Kamaytirish">−</button>
+              <span class="font-bold text-xs tabular-nums">${qty}</span>
+              <button type="button" data-inc="${p.id}" class="w-9 h-8 rounded-lg font-bold text-base" aria-label="Ko'paytirish">+</button>
+            </div>`;
+
+        return `
+          <article class="card-surface rounded-2xl overflow-hidden flex flex-col">
+            <button type="button" data-open="${p.id}" class="block text-left w-full focus:outline-none">
+              <div class="aspect-[4/3] w-full overflow-hidden">
+                <img
+                  src="${escapeHtml(p.image)}"
+                  alt="${escapeHtml(p.name)}"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                  class="w-full h-full object-cover"
+                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                />
+                <div class="img-fallback w-full h-full hidden">${escapeHtml(p.name)}</div>
+              </div>
+              <div class="p-3 pb-2">
+                <div class="text-[11px] truncate" style="color: var(--hint);">${escapeHtml(p.category)} · ${escapeHtml(p.weight)}</div>
+                <h3 class="font-display font-bold text-sm leading-snug mt-0.5 line-clamp-1">${escapeHtml(p.name)}</h3>
+                <div class="font-display font-extrabold text-sm tabular-nums mt-1">${formatSum(p.price)}</div>
+              </div>
+            </button>
+            <div class="p-3 pt-0 mt-auto">${actionHtml}</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function changeQty(productId, delta) {
+      const next = (state.cart[productId] || 0) + delta;
+      if (next <= 0) {
+        delete state.cart[productId];
+      } else {
+        state.cart[productId] = Math.min(99, next);
+      }
+      hapticImpact("light");
+      renderProducts();
+      if (isSheetOpen("cartSheet")) renderCartSheet();
+      syncMainButton();
+    }
+
+    function openSheet(id) {
+      const el = document.getElementById(id);
+      el.classList.add("open");
+      el.setAttribute("aria-hidden", "false");
+      syncMainButton();
+    }
+
+    function closeSheet(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("open");
+      el.setAttribute("aria-hidden", "true");
+      syncMainButton();
+    }
+
+    function openProductModal(productId) {
+      const product = PRODUCTS.find((p) => p.id === productId);
+      if (!product) return;
+      state.activeProductId = product.id;
+      state.sheetQty = 1;
+
+      const img = document.getElementById("sheetImage");
+      img.src = product.image;
+      img.alt = product.name;
+      document.getElementById("sheetMeta").textContent = `${product.category} · ${product.weight} · ${product.prep}`;
+      document.getElementById("sheetTitle").textContent = product.name;
+      document.getElementById("sheetDesc").textContent = product.description;
+      document.getElementById("sheetPrice").textContent = formatSum(product.price);
+      updateModalQty();
+      openSheet("productSheet");
+    }
+
+    function updateModalQty() {
+      const product = PRODUCTS.find((p) => p.id === state.activeProductId);
+      if (!product) return;
+      document.getElementById("sheetQty").textContent = String(state.sheetQty);
+      document.getElementById("sheetAddBtn").textContent = `Qo‘shish · ${formatSum(product.price * state.sheetQty)}`;
+    }
+
+    function renderCartSheet() {
+      const listEl = document.getElementById("cartItemsList");
+      const entries = Object.entries(state.cart).filter(([, qty]) => qty > 0);
+
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-sm" style="color: var(--hint);">Savatchangiz bo‘sh.</div>`;
+      } else {
+        listEl.innerHTML = entries.map(([idStr, qty]) => {
+          const p = PRODUCTS.find((item) => item.id === Number(idStr));
+          if (!p) return "";
+          return `
+            <div class="flex items-center gap-3 pb-3 border-b" style="border-color: var(--border);">
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" referrerpolicy="no-referrer" class="w-14 h-14 rounded-xl object-cover shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="font-display font-bold text-sm truncate">${escapeHtml(p.name)}</div>
+                <div class="text-xs tabular-nums mt-0.5" style="color: var(--hint);">${formatSum(p.price)} × ${qty} = ${formatSum(p.price * qty)}</div>
+              </div>
+              <div class="flex items-center rounded-xl h-9 px-0.5 shrink-0" style="background-color: var(--surface-soft);">
+                <button type="button" data-dec="${p.id}" class="w-8 h-8 font-bold" aria-label="Kamaytirish">−</button>
+                <span class="w-6 text-center text-xs font-bold tabular-nums">${qty}</span>
+                <button type="button" data-inc="${p.id}" class="w-8 h-8 font-bold" aria-label="Ko'paytirish">+</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.querySelectorAll(".delivery-opt").forEach((btn) => {
+        const active = btn.dataset.delivery === state.deliveryType;
+        btn.style.backgroundColor = active ? "var(--secondary-bg)" : "transparent";
+        btn.style.color = active ? "var(--text)" : "var(--hint)";
+        btn.style.boxShadow = active ? "0 1px 3px rgba(0,0,0,0.08)" : "none";
+      });
+
+      document.getElementById("addressGroup").style.display =
+        state.deliveryType === "delivery" ? "block" : "none";
+
+      const { subtotal, deliveryFee, total } = getCartStats();
+      document.getElementById("summarySubtotal").textContent = formatSum(subtotal);
+      document.getElementById("summaryDelivery").textContent =
+        state.deliveryType === "pickup"
+          ? "Olib ketish (0 so‘m)"
+          : deliveryFee === 0
+            ? "Bepul"
+            : formatSum(deliveryFee);
+      document.getElementById("summaryTotal").textContent = formatSum(total);
+      syncMainButton();
+    }
+
+    async function submitOrder() {
+      if (state.submitting) return;
+      const errEl = document.getElementById("formError");
+      errEl.classList.add("hidden");
+
+      const items = Object.entries(state.cart)
+        .filter(([, qty]) => qty > 0)
+        .map(([id, qty]) => ({ id: Number(id), qty: Number(qty) }));
+
+      if (items.length === 0) {
+        errEl.textContent = "Savatchaga kamida bitta mahsulot qo‘shing.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const phone = document.getElementById("orderPhone").value.trim();
+      const address = document.getElementById("orderAddress").value.trim();
+      const comment = document.getElementById("orderComment").value.trim();
+
+      const digits = phone.replace(/\D/g, "");
+      if (digits.length < 9) {
+        errEl.textContent = "Telefon raqamingizni to‘liq kiriting (masalan: +998 90 123 45 67).";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (state.deliveryType === "delivery" && address.length < 5) {
+        errEl.textContent = "Yetkazib berish manzilini kiriting.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const initData = tg ? tg.initData : "";
+      if (!initData) {
+        errEl.textContent = "Buyurtmani yuborish uchun ilovani Telegram ichidan oching.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      state.submitting = true;
+      const submitBtn = document.getElementById("submitOrderBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Yuborilmoqda...";
+
+      try {
+        const res = await fetch("/api/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            initData,
+            items,
+            delivery_type: state.deliveryType,
+            phone,
+            address,
+            comment
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "Buyurtmani yuborishda xatolik yuz berdi.");
+        }
+
+        hapticNotify("success");
+        state.cart = {};
+        renderProducts();
+        closeSheet("cartSheet");
+        showToast("Buyurtmangiz qabul qilindi!");
+
+        if (tg) {
+          setTimeout(() => tg.close(), 350);
+        }
+      } catch (err) {
+        hapticNotify("error");
+        errEl.textContent = err.message || "Tarmoq xatoligi. Qayta urinib ko‘ring.";
+        errEl.classList.remove("hidden");
+      } finally {
+        state.submitting = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Buyurtma berish";
+      }
+    }
+
+    async function loadOrdersHistory() {
+      const container = document.getElementById("ordersList");
+      openSheet("ordersSheet");
+
+      const user = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+      const initData = tg ? tg.initData : "";
+
+      if (!user || !initData) {
+        container.innerHTML = `<div class="text-center py-8 text-sm" style="color: var(--hint);">Buyurtmalar tarixini ko‘rish uchun ilovani Telegram ichidan oching.</div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="text-center py-8 text-sm" style="color: var(--hint);">Yuklanmoqda...</div>`;
+
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(user.id)}`, {
+          headers: { "X-Telegram-Init-Data": initData }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "Buyurtmalarni yuklab bo‘lmadi.");
+        }
+
+        const orders = data.orders || [];
+        if (orders.length === 0) {
+          container.innerHTML = `<div class="text-center py-8 text-sm" style="color: var(--hint);">Hozircha buyurtmalaringiz yo‘q.</div>`;
+          return;
+        }
+
+        container.innerHTML = orders.map((order) => {
+          const st = STATUS_MAP[order.status] || { label: order.status, cls: "" };
+          const itemsText = (order.items || [])
+            .map((it) => `${escapeHtml(it.name)} × ${Number(it.qty)}`)
+            .join(", ");
+          const delLabel = order.delivery_type === "delivery" ? "Kuryer" : "Olib ketish";
+
+          return `
+            <div class="rounded-2xl p-4 space-y-2" style="background-color: var(--surface-soft);">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-sm">Buyurtma #${Number(order.id)}</span>
+                <span class="text-xs font-bold ${st.cls}">${escapeHtml(st.label)}</span>
+              </div>
+              <div class="text-xs leading-relaxed" style="color: var(--hint);">${itemsText}</div>
+              <div class="flex items-center justify-between pt-2 border-t text-xs" style="border-color: var(--border);">
+                <span style="color: var(--hint);">${escapeHtml(delLabel)} · ${escapeHtml(order.created_at || "")}</span>
+                <span class="font-display font-extrabold text-sm tabular-nums">${formatSum(order.total_price)}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        container.innerHTML = `<div class="text-center py-8 text-sm text-red-500">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // Eventlar
+    document.getElementById("categoryTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      hapticImpact("light");
+      renderCategories();
+      renderProducts();
+    });
+
+    document.querySelectorAll("[data-banner-category]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.category = btn.dataset.bannerCategory;
+        hapticImpact("light");
+        renderCategories();
+        renderProducts();
+      });
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      clearSearchBtn.style.display = state.search ? "flex" : "none";
+      renderProducts();
+    });
+    clearSearchBtn.addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      clearSearchBtn.style.display = "none";
+      renderProducts();
+    });
+
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      state.search = "";
+      state.category = "Barchasi";
+      searchInput.value = "";
+      clearSearchBtn.style.display = "none";
+      renderCategories();
+      renderProducts();
+    });
+
+    document.getElementById("productGrid").addEventListener("click", (e) => {
+      const addBtn = e.target.closest("[data-add]");
+      if (addBtn) return changeQty(Number(addBtn.dataset.add), 1);
+      const incBtn = e.target.closest("[data-inc]");
+      if (incBtn) return changeQty(Number(incBtn.dataset.inc), 1);
+      const decBtn = e.target.closest("[data-dec]");
+      if (decBtn) return changeQty(Number(decBtn.dataset.dec), -1);
+      const openBtn = e.target.closest("[data-open]");
+      if (openBtn) return openProductModal(Number(openBtn.dataset.open));
+    });
+
+    document.getElementById("cartItemsList").addEventListener("click", (e) => {
+      const incBtn = e.target.closest("[data-inc]");
+      if (incBtn) return changeQty(Number(incBtn.dataset.inc), 1);
+      const decBtn = e.target.closest("[data-dec]");
+      if (decBtn) return changeQty(Number(decBtn.dataset.dec), -1);
+    });
+
+    document.querySelectorAll(".delivery-opt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.deliveryType = btn.dataset.delivery;
+        hapticImpact("light");
+        renderCartSheet();
+      });
+    });
+
+    document.getElementById("sheetMinusBtn").addEventListener("click", () => {
+      state.sheetQty = Math.max(1, state.sheetQty - 1);
+      hapticImpact("light");
+      updateModalQty();
+    });
+    document.getElementById("sheetPlusBtn").addEventListener("click", () => {
+      state.sheetQty = Math.min(99, state.sheetQty + 1);
+      hapticImpact("light");
+      updateModalQty();
+    });
+    document.getElementById("sheetAddBtn").addEventListener("click", () => {
+      if (state.activeProductId) {
+        changeQty(state.activeProductId, state.sheetQty);
+        closeSheet("productSheet");
+        showToast("Savatchaga qo‘shildi");
+      }
+    });
+
+    document.getElementById("closeProductSheet").addEventListener("click", () => closeSheet("productSheet"));
+    document.getElementById("closeCartSheet").addEventListener("click", () => closeSheet("cartSheet"));
+    document.getElementById("closeOrdersSheet").addEventListener("click", () => closeSheet("ordersSheet"));
+
+    ["productSheet", "cartSheet", "ordersSheet"].forEach((sheetId) => {
+      document.getElementById(sheetId).addEventListener("click", (e) => {
+        if (e.target.id === sheetId) closeSheet(sheetId);
+      });
+    });
+
+    document.getElementById("fallbackCartBtn").addEventListener("click", () => {
+      renderCartSheet();
+      openSheet("cartSheet");
+    });
+
+    document.getElementById("submitOrderBtn").addEventListener("click", submitOrder);
+    document.getElementById("openOrdersBtn").addEventListener("click", loadOrdersHistory);
+
+    if (tg && tg.MainButton) {
+      tg.MainButton.onClick(() => {
+        if (isSheetOpen("cartSheet")) {
+          submitOrder();
+        } else {
+          renderCartSheet();
+          openSheet("cartSheet");
+        }
+      });
+    }
+
+    renderUserGreeting();
+    renderCategories();
+    renderProducts();
+    syncMainButton();
+  </script>
+</body>
+</html>
